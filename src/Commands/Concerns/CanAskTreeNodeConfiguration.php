@@ -9,12 +9,16 @@ use function Laravel\Prompts\confirm;
 use function Laravel\Prompts\suggest;
 use function Laravel\Prompts\text;
 
+/**
+ * @property array<int, string> $multipleTreeKeys
+ */
 trait CanAskTreeNodeConfiguration
 {
     protected ?string $treeModelFqn = null;
 
     protected ?string $treeStaticNodePropertyName = null;
 
+    /** @var array<int, string> */
     protected array $multipleTreeKeys = [];
 
     protected function askTreeNodeConfigurationForWidget(): void
@@ -31,8 +35,8 @@ trait CanAskTreeNodeConfiguration
                 placeholder: 'e.g. nodes',
                 required: true,
                 default: 'nodes',
-                validate: function ($value) {
-                    if (str_contains($value, ' ')) {
+                validate: function (mixed $value): ?string {
+                    if (! is_string($value) || str_contains($value, ' ')) {
                         return 'The property name cannot contain spaces.';
                     }
 
@@ -59,10 +63,8 @@ trait CanAskTreeNodeConfiguration
                 },
                 placeholder: app()->getNamespace() . 'Models\\BlogPost',
                 required: true,
-                validate: function ($value) {
-                    $checkValue = (string) $value;
-                    $trimmedValue = (string) str($checkValue)->trim();
-                    if (empty($trimmedValue)) {
+                validate: function (mixed $value): ?string {
+                    if (! is_string($value) || trim($value) === '') {
                         return 'The model class name is required.';
                     }
 
@@ -86,8 +88,8 @@ trait CanAskTreeNodeConfiguration
                 placeholder: 'e.g. nodes',
                 required: true,
                 default: 'nodes',
-                validate: function ($value) {
-                    if (str_contains($value, ' ')) {
+                validate: function (mixed $value): ?string {
+                    if (! is_string($value) || str_contains($value, ' ')) {
                         return 'The property name cannot contain spaces.';
                     }
 
@@ -122,10 +124,8 @@ trait CanAskTreeNodeConfiguration
                     },
                     placeholder: app()->getNamespace() . 'Models\\BlogPost',
                     required: true,
-                    validate: function ($value) {
-                        $checkValue = (string) $value;
-                        $trimmedValue = (string) str($checkValue)->trim();
-                        if (empty($trimmedValue)) {
+                    validate: function (mixed $value): ?string {
+                        if (! is_string($value) || trim($value) === '') {
                             return 'The model class name is required.';
                         }
 
@@ -146,7 +146,11 @@ trait CanAskTreeNodeConfiguration
                 text(
                     label: 'Please provide unique keys for each tree, separated by commas. ',
                     placeholder: 'e.g. categories,tags',
-                    validate: function ($value) {
+                    validate: function (mixed $value): ?string {
+                        if (! is_string($value)) {
+                            return 'Tree keys must be a comma-separated string.';
+                        }
+
                         $keys = array_map('trim', explode(',', $value));
                         foreach ($keys as $key) {
                             if (str_contains($key, ' ')) {
@@ -159,7 +163,7 @@ trait CanAskTreeNodeConfiguration
                 )
             )
                 ->explode(',')
-                ->map(fn ($key) => trim($key))
+                ->map(fn (string $key): string => trim($key))
                 ->filter()
                 ->values()
                 ->all();

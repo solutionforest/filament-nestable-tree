@@ -28,6 +28,11 @@ class Tree extends ViewComponent
     public static function make(): static
     {
         $instance = app(static::class);
+
+        if (! $instance instanceof static) {
+            throw new \RuntimeException('Unable to resolve a ' . static::class . ' instance from the container.');
+        }
+
         $instance->configure();
 
         return $instance;

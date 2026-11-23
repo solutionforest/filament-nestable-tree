@@ -46,51 +46,27 @@ trait HasFields
     {
         $safe = $this->evaluate($this->labelField);
 
-        $result = strval($safe);
-
-        if (empty($result)) {
-            $result = 'name';
-        }
-
-        return $result;
+        return is_string($safe) && $safe !== '' ? $safe : 'name';
     }
 
     public function getChildrenField(): string
     {
         $safe = $this->evaluate($this->childrenField);
 
-        $result = strval($safe);
-
-        if (empty($result)) {
-            $result = 'children';
-        }
-
-        return $result;
+        return is_string($safe) && $safe !== '' ? $safe : 'children';
     }
 
     public function getParentKeyField(): string
     {
         $safe = $this->evaluate($this->parentKeyField);
 
-        $result = strval($safe);
-
-        if (empty($result)) {
-            $result = 'parent_id';
-        }
-
-        return $result;
+        return is_string($safe) && $safe !== '' ? $safe : 'parent_id';
     }
 
     public function getRecordKeyField(): string
     {
         $safe = $this->evaluate($this->recordKeyField);
 
-        $result = strval($safe);
-
-        if (empty($result)) {
-            $result = 'id';
-        }
-
-        return $result;
+        return is_string($safe) && $safe !== '' ? $safe : 'id';
     }
 }

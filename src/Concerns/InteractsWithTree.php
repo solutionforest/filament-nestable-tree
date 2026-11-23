@@ -98,9 +98,7 @@ trait InteractsWithTree
                 $this->cacheAction($action);
             } elseif ($action instanceof ActionGroup) {
                 foreach ($action->getFlatActions() as $subAction) {
-                    if ($subAction instanceof Action) {
-                        $this->cacheAction($subAction);
-                    }
+                    $this->cacheAction($subAction);
                 }
             }
         }
@@ -323,7 +321,7 @@ trait InteractsWithTree
 
         $nodeId = $actionArgs['nodeId'] ?? null;
 
-        if ($nodeId === null) {
+        if (! is_int($nodeId) && ! is_string($nodeId)) {
             return;
         }
 
@@ -333,7 +331,7 @@ trait InteractsWithTree
 
         $record = $treeConfig->getNodeRecord($nodeId);
 
-        if ($record !== null && method_exists($action, 'record')) {
+        if ($record !== null) {
             $action->record($record);
         }
     }
@@ -356,9 +354,7 @@ trait InteractsWithTree
         $visibleActions = array_filter(
             $nodeActions,
             function (Action | ActionGroup $action) use ($nodeRecord) {
-                if (method_exists($action, 'record')) {
-                    $action->record($nodeRecord);
-                }
+                $action->record($nodeRecord);
 
                 return $action->isVisible();
             },
@@ -370,7 +366,13 @@ trait InteractsWithTree
         return array_values(array_map(function (Action | ActionGroup $action) use ($arguments) {
             if ($action instanceof ActionGroup) {
                 $invokedChildren = array_map(
-                    fn (Action $child): Action => $child($arguments),
+                    function (Action | ActionGroup $child) use ($arguments): Action | ActionGroup {
+                        if ($child instanceof Action) {
+                            return $child($arguments);
+                        }
+
+                        return $child;
+                    },
                     $action->getActions(),
                 );
 

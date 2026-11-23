@@ -4,15 +4,23 @@ namespace SolutionForest\FilamentNestableTree\Tree\Concerns;
 
 use Closure;
 use Illuminate\Database\Eloquent\Model;
+use Kalnoy\Nestedset\Collection as NestedSetCollection;
+use Kalnoy\Nestedset\NodeTrait;
+use Kalnoy\Nestedset\QueryBuilder as NestedSetQueryBuilder;
 
 trait ResolvesNodes
 {
+    /** @var class-string<Model>|Closure|null */
     protected string | Closure | null $model = null;
 
+    /** @var array<int|string, mixed>|Closure */
     protected array | Closure $records = [];
 
     protected ?Closure $getRecordUsing = null;
 
+    /**
+     * @param  class-string<Model>|Closure|null  $model
+     */
     public function model(string | Closure | null $model): static
     {
         $this->model = $model;
@@ -20,6 +28,9 @@ trait ResolvesNodes
         return $this;
     }
 
+    /**
+     * @param  array<int|string, mixed>|Closure  $records
+     */
     public function records(array | Closure $records): static
     {
         $this->records = $records;
@@ -34,13 +45,23 @@ trait ResolvesNodes
         return $this;
     }
 
+    /**
+     * @return class-string<Model>|null
+     */
     public function getModel(): ?string
     {
         $safe = $this->evaluate($this->model);
 
-        return ($safe !== null && $safe !== '') ? (string) $safe : null;
+        if (! is_string($safe) || $safe === '' || ! is_a($safe, Model::class, allow_string: true)) {
+            return null;
+        }
+
+        return $safe;
     }
 
+    /**
+     * @return array<int|string, mixed>
+     */
     public function getRecords(): array
     {
         $safe = $this->evaluate($this->records);
@@ -55,7 +76,7 @@ trait ResolvesNodes
      */
     public function getNodes(): array
     {
-        if ($this->model !== null) {
+        if ($this->getModel() !== null) {
             return $this->loadFromModel();
         }
 
@@ -79,18 +100,19 @@ trait ResolvesNodes
     public function getNodeRecord(int | string $id): mixed
     {
         if ($this->getRecordUsing !== null) {
-            return $this->evaluate($this->getRecordUsing, [
+            $record = $this->evaluate($this->getRecordUsing, [
                 'id' => $id,
             ]);
+
+            return $this->normalizeNodeRecord($record);
         }
 
         $keyField = $this->getRecordKeyField();
 
-        if ($this->model !== null) {
-            /** @var class-string<Model> $model */
-            $model = $this->model;
+        $model = $this->getModel();
 
-            return $model::where($keyField, $id)->first();
+        if ($model !== null) {
+            return $model::query()->where($keyField, $id)->first();
         }
 
         $nodes = $this->getRecords();
@@ -99,7 +121,31 @@ trait ResolvesNodes
 
         $flatten = $this->flattenNodes($nodes, $childrenField);
 
-        return collect($flatten)->firstWhere($keyField, $id);
+        $record = collect($flatten)->firstWhere($keyField, $id);
+
+        return $this->normalizeNodeRecord($record);
+    }
+
+    /**
+     * @return Model|array<string, mixed>|null
+     */
+    private function normalizeNodeRecord(mixed $record): Model | array | null
+    {
+        if ($record instanceof Model) {
+            return $record;
+        }
+
+        if (! is_array($record)) {
+            return null;
+        }
+
+        $normalized = [];
+
+        foreach ($record as $key => $value) {
+            $normalized[(string) $key] = $value;
+        }
+
+        return $normalized;
     }
 
     /**
@@ -107,8 +153,11 @@ trait ResolvesNodes
      */
     protected function loadFromModel(): array
     {
-        /** @var class-string<Model> $model */
-        $model = $this->model;
+        $model = $this->getModel();
+
+        if ($model === null) {
+            return [];
+        }
 
         $instance = new $model;
 
@@ -120,38 +169,58 @@ trait ResolvesNodes
         // full nested-set tree. This fetches ALL nodes ordered by _lft so that
         // toTree()/linkNodes() groups them correctly AND siblings are returned
         // in their stored _lft order after every rebuildTree() call.
-        if (in_array('Kalnoy\Nestedset\NodeTrait', class_uses_recursive($instance))) {
+        $query = $model::query();
+
+        if (
+            in_array(NodeTrait::class, class_uses_recursive($instance), true)
+            && $query instanceof NestedSetQueryBuilder
+        ) {
             // When async children are enabled, return only root nodes so the JS
             // condition `!(node.children?.length > 0)` stays true and
             // _asyncExpandNode() is invoked on first expand.
             if ($this->hasAsyncChildren()) {
-                return $model::whereIsRoot()->defaultOrder()->get()->toArray();
+                return $query->whereIsRoot()->defaultOrder()->get()->toArray();
             }
 
-            return $model::defaultOrder()->get()->toTree()->toArray();
+            $nodes = $query->defaultOrder()->get();
+
+            if ($nodes instanceof NestedSetCollection) {
+                $nodes = $nodes->toTree();
+            }
+
+            return $nodes->toArray();
         }
 
         // Fallback (plain model, no NodeTrait).
         // With async children: load root nodes only — children are fetched
         // on-demand via loadChildren() / asyncChildrenUsing callback.
         if ($this->hasAsyncChildren()) {
-            return $model::whereNull($parentKeyField)->get()->toArray();
+            return $model::query()->whereNull($parentKeyField)->get()->toArray();
         }
 
         // Full eager load: requires the model to define a children() HasMany.
-        return $model::whereNull($parentKeyField)
+        return $model::query()
+            ->whereNull($parentKeyField)
             ->with($childrenField)
             ->get()
             ->toArray();
     }
 
-    protected function flattenNodes(array $nodes, $childrenField = null): array
+    /**
+     * @param  array<int|string, mixed>  $nodes
+     * @return array<int|string, mixed>
+     */
+    protected function flattenNodes(array $nodes, ?string $childrenField = null): array
     {
         $flattened = [];
         $childrenField ??= $this->getChildrenField();
 
         foreach ($nodes as $node) {
             $flattened[] = $node;
+
+            if (! is_array($node)) {
+                continue;
+            }
 
             if (isset($node[$childrenField]) && is_array($node[$childrenField])) {
                 $flattened = array_merge($flattened, $this->flattenNodes($node[$childrenField], $childrenField));

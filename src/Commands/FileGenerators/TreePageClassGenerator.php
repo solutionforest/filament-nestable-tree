@@ -2,8 +2,14 @@
 
 namespace SolutionForest\FilamentNestableTree\Commands\FileGenerators;
 
+use Filament\Clusters\Cluster;
+
 class TreePageClassGenerator extends BaseTreeClassGenerator
 {
+    /**
+     * @param  class-string<Cluster>|null  $clusterFqn
+     * @param  array<int, string>|null  $multipleTreeKeys
+     */
     final public function __construct(
         protected string $fqn,
         protected ?string $resourceFqn,

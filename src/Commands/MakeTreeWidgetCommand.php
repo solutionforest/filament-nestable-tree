@@ -45,8 +45,6 @@ class MakeTreeWidgetCommand extends Command
 
     /**
      * The fully qualified class name of the widget to create, such as [App\Filament\Widgets\CategoryTree].
-     *
-     * @var class-string
      */
     protected string $fqn;
 
@@ -101,7 +99,7 @@ class MakeTreeWidgetCommand extends Command
 
             $this->createWidget();
         } catch (FailureCommandOutput) {
-            return static::FAILURE;
+            return self::FAILURE;
         }
 
         $this->info("Tree widget [{$this->fqn}] created successfully.");
@@ -111,7 +109,9 @@ class MakeTreeWidgetCommand extends Command
 
     protected function configureFqnEnd(): void
     {
-        $this->fqnEnd = (string) str($this->argument('name') ?? text(
+        $name = $this->argument('name');
+
+        $this->fqnEnd = (string) str((is_string($name) ? $name : null) ?? text(
             label: 'What is the widget name?',
             placeholder: 'CategoryTree',
             required: true,
@@ -165,7 +165,7 @@ class MakeTreeWidgetCommand extends Command
 
         $this->resourceFqn = $this->askForResource(
             question: 'Which resource would you like to create this widget in?',
-            initialResource: $this->option('resource'),
+            initialResource: is_string($this->option('resource')) ? $this->option('resource') : null,
         );
 
         $pluralResourceBasenameBeforeResource = (string) str($this->resourceFqn)
@@ -181,17 +181,13 @@ class MakeTreeWidgetCommand extends Command
             $this->widgetsNamespace = (string) str($this->resourceFqn)
                 ->beforeLast('\\')
                 ->append('\\Widgets');
-            $this->widgetsDirectory = (string) str((new ReflectionClass($this->resourceFqn))->getFileName())
-                ->beforeLast(DIRECTORY_SEPARATOR)
-                ->append('/Widgets');
+            $this->widgetsDirectory = $this->directoryFromResourceFile(DIRECTORY_SEPARATOR, '/Widgets');
 
             return;
         }
 
         $this->widgetsNamespace = "{$this->resourceFqn}\\Widgets";
-        $this->widgetsDirectory = (string) str((new ReflectionClass($this->resourceFqn))->getFileName())
-            ->beforeLast('.')
-            ->append('/Widgets');
+        $this->widgetsDirectory = $this->directoryFromResourceFile('.', '/Widgets');
     }
 
     protected function configureWidgetsLocation(): void
@@ -233,7 +229,7 @@ class MakeTreeWidgetCommand extends Command
             $namespaces,
         );
 
-        $this->widgetsNamespace = search(
+        $widgetsNamespace = search(
             label: 'Which namespace would you like to create this widget in?',
             options: function (?string $search) use ($keyedNamespaces): array {
                 if (blank($search)) {
@@ -245,6 +241,12 @@ class MakeTreeWidgetCommand extends Command
                 return array_filter($keyedNamespaces, fn (string $namespace): bool => str($namespace)->replace(['\\', '/'], '')->contains($search, ignoreCase: true));
             },
         );
+
+        if (! is_string($widgetsNamespace)) {
+            throw new FailureCommandOutput;
+        }
+
+        $this->widgetsNamespace = $widgetsNamespace;
         $this->widgetsDirectory = $directories[array_search($this->widgetsNamespace, $namespaces)];
     }
 
@@ -268,5 +270,25 @@ class MakeTreeWidgetCommand extends Command
             'modelFqn' => $this->treeModelFqn,
             'staticNodesPropertyName' => $this->treeStaticNodePropertyName,
         ]));
+    }
+
+    /**
+     * @param  non-empty-string  $beforeLast
+     */
+    private function directoryFromResourceFile(string $beforeLast, string $append): string
+    {
+        if ($this->resourceFqn === null || ! class_exists($this->resourceFqn)) {
+            throw new FailureCommandOutput;
+        }
+
+        $filename = (new ReflectionClass($this->resourceFqn))->getFileName();
+
+        if ($filename === false) {
+            throw new FailureCommandOutput;
+        }
+
+        return (string) str($filename)
+            ->beforeLast($beforeLast)
+            ->append($append);
     }
 }

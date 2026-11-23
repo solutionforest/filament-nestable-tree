@@ -28,10 +28,13 @@ trait HasNodeActions
     {
         $actions = $this->evaluate($this->nodeActions);
 
-        if (is_array($actions)) {
-            return $actions;
+        if (! is_array($actions)) {
+            return [];
         }
 
-        return [];
+        return array_values(array_filter(
+            $actions,
+            fn (mixed $action): bool => $action instanceof Action || $action instanceof ActionGroup,
+        ));
     }
 }

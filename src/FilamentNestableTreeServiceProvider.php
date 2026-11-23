@@ -7,6 +7,7 @@ use Filament\Support\Assets\Asset;
 use Filament\Support\Assets\Css;
 use Filament\Support\Facades\FilamentAsset;
 use Filament\Support\Facades\FilamentIcon;
+use Illuminate\Contracts\Support\Htmlable;
 use Livewire\Features\SupportTesting\Testable;
 use SolutionForest\FilamentNestableTree\Commands\MakeTreePageCommand;
 use SolutionForest\FilamentNestableTree\Commands\MakeTreeWidgetCommand;
@@ -57,7 +58,7 @@ class FilamentNestableTreeServiceProvider extends PackageServiceProvider
         Testable::mixin(new TestsFilamentNestableTree);
     }
 
-    protected function getAssetPackageName(): ?string
+    protected function getAssetPackageName(): string
     {
         return 'solutionforest/filament-nestable-tree';
     }
@@ -85,7 +86,7 @@ class FilamentNestableTreeServiceProvider extends PackageServiceProvider
     }
 
     /**
-     * @return array<string>
+     * @return array<string, string|\BackedEnum|Htmlable>
      */
     protected function getIcons(): array
     {

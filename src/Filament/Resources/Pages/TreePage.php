@@ -12,6 +12,7 @@ use Filament\Facades\Filament;
 use Filament\Resources\Pages\Page;
 use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
+use Illuminate\Database\Eloquent\Model;
 use SolutionForest\FilamentNestableTree\Concerns\InteractsWithTree;
 use SolutionForest\FilamentNestableTree\Tree;
 
@@ -36,12 +37,24 @@ abstract class TreePage extends Page
 
     public function form(Schema $schema): Schema
     {
-        return static::getResource()::form($schema);
+        $form = static::getResource()::form($schema);
+
+        if (! $form instanceof Schema) {
+            throw new \LogicException('The resource form() method must return a Schema instance.');
+        }
+
+        return $form;
     }
 
     public function infolist(Schema $schema): Schema
     {
-        return static::getResource()::infolist($schema);
+        $infolist = static::getResource()::infolist($schema);
+
+        if (! $infolist instanceof Schema) {
+            throw new \LogicException('The resource infolist() method must return a Schema instance.');
+        }
+
+        return $infolist;
     }
 
     public function getDefaultActionSchemaResolver(Action $action): ?Closure
@@ -71,7 +84,13 @@ abstract class TreePage extends Page
                     ->icon('heroicon-m-pencil-square')
                     ->color('gray')
                     ->iconButton()
-                    ->fillForm(fn ($record) => $record?->toArray() ?? [])
+                    ->fillForm(function (mixed $record): array {
+                        if ($record instanceof Model) {
+                            return $record->toArray();
+                        }
+
+                        return is_array($record) ? $record : [];
+                    })
                     ->schema(fn (Schema $schema) => $this->form($schema->hasCustomColumns() ? $schema : $schema->columns(2)))
                     ->after(fn () => $this->dispatch('tree-refresh')),
 
@@ -132,7 +151,14 @@ abstract class TreePage extends Page
     {
         return [
             'fi-resource-tree-page',
-            'fi-resource-' . str_replace('/', '-', $this->getResource()::getSlug(Filament::getCurrentOrDefaultPanel())),
+            'fi-resource-' . str_replace('/', '-', $this->resourceSlug()),
         ];
+    }
+
+    private function resourceSlug(): string
+    {
+        $slug = $this->getResource()::getSlug(Filament::getCurrentOrDefaultPanel());
+
+        return is_string($slug) ? $slug : '';
     }
 }

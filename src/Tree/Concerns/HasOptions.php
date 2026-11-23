@@ -24,8 +24,6 @@ trait HasOptions
     /**
      * When set, children are loaded on-demand (async) when a node is expanded
      * for the first time. The closure receives the parent node ID.
-     *
-     * @var Closure(int|string): array<int|string, mixed>|null
      */
     protected ?Closure $asyncChildrenUsing = null;
 
@@ -36,7 +34,6 @@ trait HasOptions
      */
     protected bool | Closure $deleteRemovedNodes = false;
 
-    /** @var Closure(array<int|string, mixed>): void|null */
     protected ?Closure $saveOrderUsing = null;
 
     public function maxDepth(int | Closure $depth): static
@@ -141,15 +138,18 @@ trait HasOptions
             return;
         }
 
-        /** @var class-string<Model>|null */
         $modelClass = $this->getModel();
 
         if ($modelClass !== null) {
             $instance = new $modelClass;
 
-            if (in_array('Kalnoy\Nestedset\NodeTrait', class_uses_recursive($instance))) {
+            $rebuildTree = [$modelClass, 'rebuildTree'];
 
-                $modelClass::rebuildTree($orderedNodes, $this->deleteRemovedNodes);
+            if (
+                in_array('Kalnoy\Nestedset\NodeTrait', class_uses_recursive($instance), true)
+                && is_callable($rebuildTree)
+            ) {
+                $rebuildTree($orderedNodes, $this->shouldDeleteRemovedNodes());
 
                 $savedNotification->send();
 
@@ -170,7 +170,8 @@ trait HasOptions
     public function getMaxDepth(): int
     {
         $safe = $this->evaluate($this->maxDepth);
-        if ($safe !== null) {
+
+        if (is_int($safe)) {
             return $safe;
         }
 
@@ -180,7 +181,8 @@ trait HasOptions
     public function getMaxVisibleDepth(): int
     {
         $safe = $this->evaluate($this->maxVisibleDepth);
-        if ($safe !== null) {
+
+        if (is_int($safe)) {
             return $safe;
         }
 
@@ -247,12 +249,13 @@ trait HasOptions
         }
 
         // Fallback: load from model using the parent key field.
-        if ($this->model !== null) {
-            /** @var class-string<Model> $model */
-            $model = $this->model;
+        $model = $this->getModel();
+
+        if ($model !== null) {
             $parentField = $this->getParentKeyField();
 
-            return $model::where($parentField, $parentId)
+            return $model::query()
+                ->where($parentField, $parentId)
                 ->get()
                 ->toArray();
         }

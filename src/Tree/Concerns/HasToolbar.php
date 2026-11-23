@@ -12,14 +12,14 @@ trait HasToolbar
     /**
      * When not null, replaces ALL toolbar actions (including the defaults).
      *
-     * @var array<Action>|null|Closure
+     * @var array<Action|ActionGroup>|Closure|null
      */
     protected array | Closure | null $toolbarActions = null;
 
-    /** @var array<Action>|Closure */
+    /** @var array<Action|ActionGroup>|Closure */
     protected array | Closure $prependedToolbarActions = [];
 
-    /** @var array<Action>|Closure */
+    /** @var array<Action|ActionGroup>|Closure */
     protected array | Closure $appendedToolbarActions = [];
 
     /**
@@ -63,25 +63,36 @@ trait HasToolbar
      */
     public function getToolbarActions(): array
     {
-        $override = $this->toolbarActions ? $this->evaluate($this->toolbarActions) : null;
-        if ($override !== null) {
-            return $override;
+        if ($this->toolbarActions !== null) {
+            return $this->filterToolbarActions($this->evaluate($this->toolbarActions));
         }
 
         $defaultActions = $this->getDefaultToolbarActions();
 
-        $prependedToolbarActions = $this->prependedToolbarActions ? $this->evaluate($this->prependedToolbarActions, [
-            'defaultActions' => $defaultActions,
-        ]) : null;
-        $appendedToolbarActions = $this->appendedToolbarActions ? $this->evaluate($this->appendedToolbarActions, [
-            'defaultActions' => $defaultActions,
-        ]) : null;
-
         return [
-            ...($prependedToolbarActions ?? []),
+            ...$this->filterToolbarActions($this->evaluate($this->prependedToolbarActions, [
+                'defaultActions' => $defaultActions,
+            ])),
             ...$defaultActions,
-            ...($appendedToolbarActions ?? []),
+            ...$this->filterToolbarActions($this->evaluate($this->appendedToolbarActions, [
+                'defaultActions' => $defaultActions,
+            ])),
         ];
+    }
+
+    /**
+     * @return array<Action|ActionGroup>
+     */
+    private function filterToolbarActions(mixed $actions): array
+    {
+        if (! is_array($actions)) {
+            return [];
+        }
+
+        return array_values(array_filter(
+            $actions,
+            fn (mixed $action): bool => $action instanceof Action || $action instanceof ActionGroup,
+        ));
     }
 
     /**

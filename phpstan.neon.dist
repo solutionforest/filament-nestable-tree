@@ -1,13 +1,28 @@
 includes:
     - vendor/larastan/larastan/extension.neon
     - vendor/nesbot/carbon/extension.neon
-    - phpstan-baseline.neon
 
 parameters:
-    level: 4
+    level: 10
     paths:
         - src
     tmpDir: build/phpstan
     checkOctaneCompatibility: true
     checkModelProperties: true
+    ignoreErrors:
+        # Filament widgets type $view as view-string but default to a string literal.
+        -
+            identifier: property.defaultValue
+            path: src/Filament/Widgets/Tree.php
+            message: '#Property .*\$view \(view-string\) does not accept default value of type string\.#'
+
+        # Filament's View::make() requires view-string; package view names are string literals.
+        -
+            identifier: argument.type
+            path: src/Filament/Pages/TreePage.php
+            message: '~Parameter #1 \$view of static method Filament\\Schemas\\Components\\View::make\(\) expects view-string, string given\.~'
+        -
+            identifier: argument.type
+            path: src/Filament/Resources/Pages/TreePage.php
+            message: '~Parameter #1 \$view of static method Filament\\Schemas\\Components\\View::make\(\) expects view-string, string given\.~'
 

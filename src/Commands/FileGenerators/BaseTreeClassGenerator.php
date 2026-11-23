@@ -19,9 +19,11 @@ abstract class BaseTreeClassGenerator extends ClassGenerator
         protected bool $isPage,
         protected string $fqn,
         protected ?string $resourceFqn,
+        /** @var class-string<Cluster>|null */
         protected ?string $clusterFqn,
         protected ?string $modelFqn,
         protected ?string $staticNodesPropertyName,
+        /** @var array<int, string>|null */
         protected ?array $multipleTreeKeys = null,
     ) {}
 
@@ -34,8 +36,11 @@ abstract class BaseTreeClassGenerator extends ClassGenerator
             Tree::class,
             Action::class,
             CreateAction::class,
-            ...($this->hasResource() ? [$this->resourceFqn] : []),
         ];
+
+        if ($this->hasResource() && $this->resourceFqn !== null) {
+            $imports[] = $this->resourceFqn;
+        }
 
         $extends = $this->getExtends();
         $extendsBasename = class_basename($extends);
@@ -47,19 +52,22 @@ abstract class BaseTreeClassGenerator extends ClassGenerator
         }
 
         if (($modelFqn = $this->getModelFqn()) && filled($modelFqn)) {
+            $importModelBasename = $this->getImportModelBasename();
             // If the model class name is same as the page class name, we need to alias the model class to avoid naming conflict
-            if ($this->getModelBasename() !== $this->getImportModelBasename()) {
-                $imports[$modelFqn] = $this->getImportModelBasename();
+            if ($importModelBasename !== null && $this->getModelBasename() !== $importModelBasename) {
+                $imports[$modelFqn] = $importModelBasename;
             } else {
                 $imports[] = $modelFqn;
             }
         }
 
-        if ($this->hasCluster() && $this->isCreatingPageTree()) {
+        $clusterFqn = $this->getClusterFqn();
+
+        if ($clusterFqn !== null && $this->hasCluster() && $this->isCreatingPageTree()) {
             if ($this->getClusterBasename() === 'Page') {
-                $imports[$this->getClusterFqn()] = 'PageCluster';
+                $imports[$clusterFqn] = 'PageCluster';
             } else {
-                $imports[] = $this->getClusterFqn();
+                $imports[] = $clusterFqn;
             }
         }
 
@@ -81,7 +89,7 @@ abstract class BaseTreeClassGenerator extends ClassGenerator
 
     protected function addPropertiesToClass(ClassType $class): void
     {
-        if ($this->hasResource()) {
+        if ($this->hasResource() && $this->resourceFqn !== null) {
             // Add static property resource
             $class->addProperty('resource', new Literal(class_basename($this->resourceFqn) . '::class'))
                 ->setType('string')
@@ -96,8 +104,10 @@ abstract class BaseTreeClassGenerator extends ClassGenerator
         }
 
         // Add cluster
-        if ($this->hasCluster() && $this->isCreatingPageTree()) {
-            $class->addProperty('cluster', new Literal("{$this->simplifyFqn($this->getClusterFqn())}::class"))
+        $clusterFqn = $this->getClusterFqn();
+
+        if ($clusterFqn !== null && $this->hasCluster() && $this->isCreatingPageTree()) {
+            $class->addProperty('cluster', new Literal("{$this->simplifyFqn($clusterFqn)}::class"))
                 ->setProtected()
                 ->setStatic()
                 ->setType('?string');
@@ -119,12 +129,18 @@ abstract class BaseTreeClassGenerator extends ClassGenerator
                     ],
                 ],
             ];
-            if ($this->isMultipleTrees()) {
+            $propertyName = $this->getFormattedStaticNodesPropertyName();
+
+            if ($propertyName === null) {
+                return;
+            }
+
+            if ($this->isMultipleTrees() && $this->multipleTreeKeys !== null) {
                 $defaultValue = array_fill_keys($this->multipleTreeKeys, $defaultTreeValues);
             } else {
                 $defaultValue = $defaultTreeValues;
             }
-            $class->addProperty($this->getFormattedStaticNodesPropertyName(), $defaultValue)
+            $class->addProperty($propertyName, $defaultValue)
                 ->setType('array')
                 ->setPublic();
         }
@@ -149,10 +165,10 @@ abstract class BaseTreeClassGenerator extends ClassGenerator
                 ->setPublic()
                 ->setReturnType('array')
                 ->setBody('return ?;', [
-                    collect($this->multipleTreeKeys)
-                        ->mapWithKeys(function ($key) {
-                            return [$key => new Literal($this->buildTreeMethodBody('Tree::make()', $key))];
-                        })
+                    collect($this->multipleTreeKeys ?? [])
+                        ->mapWithKeys(fn (string $key): array => [
+                            $key => new Literal($this->buildTreeMethodBody('Tree::make()', $key)),
+                        ])
                         ->toArray(),
                 ]);
         }
@@ -188,7 +204,9 @@ abstract class BaseTreeClassGenerator extends ClassGenerator
 
     public function getClusterBasename(): string
     {
-        return class_basename($this->getClusterFqn());
+        $clusterFqn = $this->getClusterFqn();
+
+        return $clusterFqn !== null ? class_basename($clusterFqn) : '';
     }
 
     public function hasCluster(): bool
@@ -254,7 +272,7 @@ abstract class BaseTreeClassGenerator extends ClassGenerator
         return $modelClassName;
     }
 
-    protected function buildTreeMethodBody(string $treeConfigProp, ?string $multipleTreeKey = null)
+    protected function buildTreeMethodBody(string $treeConfigProp, ?string $multipleTreeKey = null): string
     {
         $args = [];
         $body = <<<PHP
