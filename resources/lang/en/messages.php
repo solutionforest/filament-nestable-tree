@@ -10,6 +10,9 @@ return [
     'save' => 'Save',
     'reset' => 'Reset',
 
+    // Tree node
+    'drag_to_reorder' => 'Drag to reorder',
+
     // Search bar
     'search_placeholder' => 'Search nodes...',
 
