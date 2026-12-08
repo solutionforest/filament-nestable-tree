@@ -8,7 +8,7 @@ All notable changes to `filament-nestable-tree` will be documented in this file.
 
 - Add a visible drag handle to draggable nodes.
 - Refine the default row, toolbar, search and empty-state styling, including dark mode and compact screens.
-- Add messages for 36 locales, including Arabic, Bengali, Catalan, Chinese (Simplified, Hong Kong and Taiwan), Czech, Danish, Dutch, English, Finnish, French, German, Greek, Hebrew, Hindi, Hungarian, Indonesian, Italian, Japanese, Korean, Malay, Norwegian, Persian, Polish, Portuguese (Brazil and Portugal), Romanian, Russian, Slovak, Spanish, Swedish, Thai, Turkish, Ukrainian and Vietnamese.
+- Add messages for 37 locales, including Arabic, Bengali, Catalan, Chinese (Simplified, Hong Kong and Taiwan), Czech, Danish, Dutch, English, Finnish, French, German, Greek, Hebrew, Hindi, Hungarian, Indonesian, Italian, Japanese, Korean, Malay, Norwegian, Persian, Polish, Portuguese (generic, Brazil and Portugal), Romanian, Russian, Slovak, Spanish, Swedish, Thai, Turkish, Ukrainian and Vietnamese.
 
 ### Internal
 
