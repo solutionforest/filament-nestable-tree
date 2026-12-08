@@ -27,7 +27,8 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest]
         php: [8.4, 8.3, 8.2]
-        laravel: [12.*, 11.*]
+        laravel: [12.*]
+        filament: [5.*, 4.*]
         stability: [prefer-lowest, prefer-stable]
         include:
           - laravel: 12.*
@@ -35,20 +36,13 @@ jobs:
             carbon: 3.*
             collision: 8.*
             nestedset: '6.*'
-            filament: '5.*'
-          - laravel: 11.*
-            testbench: 9.*
-            carbon: 3.*
-            collision: 8.*
-            nestedset: '6.*'
-            filament: '4.*'
         exclude:
-          # Filament 5 requires livewire/livewire ^4.1; pest-plugin-livewire v4
-          # requires PHP ^8.3, making PHP 8.2 + L12 unresolvable in the test env.
+          # Filament 5 requires livewire/livewire ^4.4; pest-plugin-livewire v4
+          # requires PHP ^8.3, making PHP 8.2 + Filament 5 unresolvable here.
           - php: 8.2
-            laravel: 12.*
+            filament: 5.*
 
-    name: P${{ matrix.php }} - L${{ matrix.laravel }} - ${{ matrix.stability }} - ${{ matrix.os }}
+    name: P${{ matrix.php }} - L${{ matrix.laravel }} - F${{ matrix.filament }} - ${{ matrix.stability }} - ${{ matrix.os }}
 
     steps:
       - name: Checkout code
