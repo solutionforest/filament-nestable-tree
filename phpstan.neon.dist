@@ -9,6 +9,10 @@ parameters:
     tmpDir: build/phpstan
     checkOctaneCompatibility: true
     checkModelProperties: true
+
+    # Filament 4 does not report these view-string errors, so the patterns are
+    # allowed to be unused when the test matrix resolves Filament 4.
+    reportUnmatchedIgnoredErrors: false
     ignoreErrors:
         # Filament widgets type $view as view-string but default to a string literal.
         -

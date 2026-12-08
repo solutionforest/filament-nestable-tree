@@ -2,6 +2,19 @@
 
 All notable changes to `filament-nestable-tree` will be documented in this file.
 
+## Unreleased
+
+### Improvements
+
+- Add a visible drag handle to draggable nodes.
+- Refine the default row, toolbar, search and empty-state styling, including dark mode and compact screens.
+- Add messages for 37 locales, including Arabic, Bengali, Catalan, Chinese (Simplified, Hong Kong and Taiwan), Czech, Danish, Dutch, English, Finnish, French, German, Greek, Hebrew, Hindi, Hungarian, Indonesian, Italian, Japanese, Korean, Malay, Norwegian, Persian, Polish, Portuguese (generic, Brazil and Portugal), Romanian, Russian, Slovak, Spanish, Swedish, Thai, Turkish, Ukrainian and Vietnamese.
+
+### Internal
+
+- Test Laravel 12 against Filament 4 and 5. Laravel 11 is no longer installed because it has reached end of life and Composer blocks its releases due to open security advisories.
+- Fix the `Testable` PHPDoc so PHPStan passes with the current Livewire release.
+
 ## 1.0.2 - 2026-05-27
 
 ### Bug Fixes

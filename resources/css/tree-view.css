@@ -18,15 +18,21 @@
 
 /* ── Node row ───────────────────────────────────────────────── */
 .fi-tree-node-row {
-    @apply flex items-center gap-x-2 rounded-lg px-3 py-2 text-sm transition-colors cursor-default;
-    @apply bg-white hover:bg-gray-200 shadow-sm;
+    @apply flex items-center gap-x-2 rounded-lg border px-3 py-2 text-sm transition-colors cursor-default;
+    @apply border-gray-200 bg-white hover:bg-gray-50 shadow-none;
+    min-height: 2.75rem;
     position: relative;
     outline-color: transparent;
 }
 
 .dark .fi-tree-node-row {
-    background-color: var(--gray-800, '#1d1d1d');
+    border-color: var(--gray-700, '#3f3f46');
+    background-color: var(--gray-900, '#18181b');
     @apply hover:bg-white/5;
+}
+
+.fi-tree-node-row:focus-within {
+    border-color: var(--primary-400, var(--color-indigo-400, '#818cf8'));
 }
 
 /*
@@ -34,8 +40,14 @@
  * Tailwind v4's --color-indigo-500 is the fallback when no panel var is set.
  */
 .fi-tree-node-row--selected {
+    border-color: var(--primary-300, var(--color-indigo-300, '#a5b4fc'));
+    background-color: var(--primary-50, var(--color-indigo-50, '#eef2ff'));
     box-shadow: inset 0 0 0 1px
         var(--primary-500, var(--color-indigo-500, '#3b82f6'));
+}
+
+.dark .fi-tree-node-row--selected {
+    background-color: color-mix(in oklab, var(--primary-900, var(--color-indigo-900, '#312e81')) 22%, transparent);
 }
 
 .fi-tree-node-row--dragging {
@@ -68,18 +80,23 @@
 
 /* ── Drag handle ────────────────────────────────────────────── */
 .fi-tree-drag-handle {
-    @apply flex-shrink-0 cursor-grab text-gray-300;
+    @apply flex-shrink-0 cursor-grab text-gray-400;
+    width: 1rem;
+    height: 1.25rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
 }
 .dark .fi-tree-drag-handle {
-    @apply text-gray-600;
+    @apply text-gray-500;
 }
 
 /* Brighten on row hover via plain CSS selector — avoids needing a `group` class */
 .fi-tree-node-row:hover .fi-tree-drag-handle {
-    @apply text-gray-400;
+    @apply text-gray-600;
 }
 .dark .fi-tree-node-row:hover .fi-tree-drag-handle {
-    @apply text-gray-500;
+    @apply text-gray-300;
 }
 
 .fi-tree-drag-handle svg {
@@ -89,6 +106,7 @@
 /* ── Node label ─────────────────────────────────────────────── */
 .fi-tree-node-label {
     @apply flex-1 truncate text-gray-950;
+    font-weight: 500;
 }
 
 .dark .fi-tree-node-label {
@@ -118,7 +136,10 @@
 /* ── Node actions container ─────────────────────────────────── */
 .fi-tree-node-actions {
     @apply flex items-center gap-x-1;
-    /* opacity-0 transition-opacity; */
+}
+
+.fi-tree-node-actions .fi-ac {
+    gap: 0.25rem;
 }
 
 .fi-tree-node-row:hover .fi-tree-node-actions {
@@ -127,10 +148,13 @@
 
 /* ── Empty state ────────────────────────────────────────────── */
 .fi-tree-empty-state {
-    @apply py-12 text-center text-sm text-gray-500;
+    @apply rounded-lg border border-dashed px-4 py-10 text-center text-sm text-gray-500;
+    @apply border-gray-300 bg-gray-50;
 }
 .dark .fi-tree-empty-state {
     @apply text-gray-400;
+    border-color: var(--gray-700, '#3f3f46');
+    background-color: var(--gray-900, '#18181b');
 }
 
 /* ── Collapsed parent with matching descendants (during search) ─ */
@@ -160,7 +184,7 @@
 
 /* ── Toolbar ─────────────────────────────────────────────────── */
 .fi-tree-toolbar {
-    @apply flex items-center gap-x-2 mb-2;
+    @apply mb-3 flex flex-wrap items-center gap-2;
 }
 
 .fi-tree-toolbar-btn {
@@ -329,4 +353,17 @@
 
 .dark .filament-nestable-tree .drop-line::before {
     background-color: var(--primary-400, var(--color-indigo-400));
+}
+
+
+/* ── Compact screens ─────────────────────────────────────────── */
+@media (max-width: 640px) {
+    .fi-tree-node-row {
+        gap: 0.35rem;
+        padding-inline: 0.55rem;
+    }
+
+    .fi-tree-node-label {
+        font-size: 0.8rem;
+    }
 }
