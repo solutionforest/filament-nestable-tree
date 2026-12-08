@@ -2,7 +2,7 @@
 
 All notable changes to `filament-nestable-tree` will be documented in this file.
 
-## Unreleased
+## 1.1.0 - 2026-12-08
 
 ### Improvements
 
@@ -13,7 +13,9 @@ All notable changes to `filament-nestable-tree` will be documented in this file.
 ### Internal
 
 - Test Laravel 12 against Filament 4 and 5. Laravel 11 is no longer installed because it has reached end of life and Composer blocks its releases due to open security advisories.
-- Fix the `Testable` PHPDoc so PHPStan passes with the current Livewire release.
+- Remove the version-specific `Testable` PHPDoc so PHPStan passes with both Livewire 3 and 4.
+
+**Full Changelog**: https://github.com/solutionforest/filament-nestable-tree/compare/1.0.2...1.1.0
 
 ## 1.0.2 - 2026-05-27
 
