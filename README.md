@@ -724,6 +724,18 @@ php artisan make:filament-tree-widget CategoryTreeWidget
 
 ---
 
+## Translations
+
+The toolbar, search and empty-state messages ship in 37 locales, including Arabic, Bengali, Catalan, Chinese (Simplified, Hong Kong and Taiwan), Czech, Danish, Dutch, English, Finnish, French, German, Greek, Hebrew, Hindi, Hungarian, Indonesian, Italian, Japanese, Korean, Malay, Norwegian, Persian, Polish, Portuguese (generic, Brazil and Portugal), Romanian, Russian, Slovak, Spanish, Swedish, Thai, Turkish, Ukrainian and Vietnamese. Labels follow the current panel locale.
+
+To customise a message, publish the translations and edit the files under `lang/vendor/filament-nestable-tree`:
+
+```bash
+php artisan vendor:publish --tag=filament-nestable-tree-translations
+```
+
+---
+
 ## Testing
 
 ```bash
